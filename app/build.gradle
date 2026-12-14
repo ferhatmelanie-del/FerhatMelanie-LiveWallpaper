@@ -26,6 +26,12 @@ android {
     }
     buildFeatures {
         viewBinding false
+    }    sourceSets {
+        getByName("main") {
+            manifest.srcFile "src/main/Main/AndroidManifest.xml"
+            java.srcDirs "src/main/Main/java"
+            res.srcDirs "src/main/Main/res"
+        }
     }
 }
 dependencies {
