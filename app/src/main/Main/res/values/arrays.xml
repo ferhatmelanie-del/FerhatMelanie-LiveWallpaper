@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="language_names">
+        <item>Türkçe + Français</item>
+        <item>Türkçe</item>
+        <item>Français</item>
+    </string-array>
+    <string-array name="language_values">
+        <item>both</item>
+        <item>tr</item>
+        <item>fr</item>
+    </string-array>
+</resources>

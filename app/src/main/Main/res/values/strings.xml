@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ferhat &amp; Melanie - Canlı Duvar Kağıdı</string>
+    <string name="wallpaper_name">Ferhat &amp; Melanie Düğün</string>
+    <string name="wallpaper_description">Ferhat &amp; Melanie düğün davetiyesi tasarımı. 15 Mayıs 2027 için canlı geri sayım, altın süslemeler ve düşen yapraklar ile gerçek Android Canlı Duvar Kağıdı.</string>
+    <string name="settings_title">Duvar Kağıdı Ayarları</string>
+    <string name="open_picker">Canlı Duvar Kağıdını Seç ve Ayarla</string>
+    <string name="how_title">Nasıl Kurulur?</string>
+    <string name="how_text">1) Bu uygulamayı kurun.
+2) Alttaki butona basın.
+3) Listeden "Ferhat &amp; Melanie Düğün"ü seçin.
+4) "Duvar Kağıdını Ayarla" → Ana ekran (veya Ana ekran + Kilit ekranı) seçin.
+
+Xiaomi / HyperOS ipucu: Ayarlar → Duvar Kağıdı → Canlı Duvar Kağıtları yolundan da seçebilirsiniz.</string>
+</resources>
