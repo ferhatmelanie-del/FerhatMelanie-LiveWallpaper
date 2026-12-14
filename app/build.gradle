@@ -26,7 +26,8 @@ android {
     }
     buildFeatures {
         viewBinding false
-    }    sourceSets {
+    }    
+    sourceSets {
         getByName("main") {
             manifest.srcFile "src/main/Main/AndroidManifest.xml"
             java.srcDirs "src/main/Main/java"
