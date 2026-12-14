@@ -16,7 +16,9 @@ import android.service.wallpaper.WallpaperService;
 import android.view.SurfaceHolder;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 
 public class FerhatMelanieWallpaperService extends WallpaperService {
 
@@ -37,6 +39,8 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
         private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint sparklePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint tickerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint couplePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint countdownPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         private boolean visible = false;
         private boolean destroyed = false;
@@ -51,6 +55,10 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
         private static final long HOLD_DURATION = 3000;
         private static final long PAUSE_DURATION = 1000;
 
+        // Gelin ve damat her saat başında kavuşur.
+        private static final long HOUR_DURATION = 3600000L;
+        private static final long MEETING_DURATION = 4000L;
+
         private float screenWidth;
         private float screenHeight;
         private float density;
@@ -64,7 +72,6 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
 
         private final String date = "13.06.2023";
 
-        // Daktilo animasyonu
         private int characterIndex = 0;
         private int animationPhase = 0;
 
@@ -77,13 +84,11 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
         private long cursorTimer;
         private boolean cursorVisible = true;
 
-        // Tarih hareketi
         private float tickerX = Float.NaN;
         private long lastTickerTime;
         private float tickerCharacterWidth;
         private float tickerGroupWidth;
 
-        // Kalp
         private float heartScale = 1f;
 
         private final Runnable frameRunnable = new Runnable() {
@@ -92,7 +97,6 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
                 if (!visible || destroyed) return;
 
                 drawFrame();
-
                 handler.postDelayed(this, 30);
             }
         };
@@ -124,19 +128,24 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
 
             heartPaint.setTextAlign(Paint.Align.CENTER);
 
-            heartPaint.setColor(
-                    Color.rgb(230, 178, 91)
-            );
+            heartPaint.setColor(Color.rgb(230, 178, 91));
 
             tickerPaint.setTextAlign(Paint.Align.LEFT);
             tickerPaint.setTypeface(
                     Typeface.create("sans-serif", Typeface.BOLD)
             );
 
-            sparklePaint.setColor(
-                    Color.rgb(255, 224, 155)
+            couplePaint.setTextAlign(Paint.Align.CENTER);
+            couplePaint.setTypeface(
+                    Typeface.create("sans-serif", Typeface.NORMAL)
             );
 
+            countdownPaint.setTextAlign(Paint.Align.CENTER);
+            countdownPaint.setTypeface(
+                    Typeface.create("sans-serif", Typeface.BOLD)
+            );
+
+            sparklePaint.setColor(Color.rgb(255, 224, 155));
             sparklePaint.setStyle(Paint.Style.FILL);
 
             sparklePaint.setShadowLayer(
@@ -147,10 +156,7 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             );
 
             scrimPaint.setShader(new LinearGradient(
-                    0,
-                    0,
-                    0,
-                    1,
+                    0, 0, 0, 1,
                     new int[]{
                             Color.argb(195, 12, 10, 8),
                             Color.argb(105, 18, 14, 10),
@@ -230,6 +236,13 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
                 drawTexts(canvas);
                 drawHeart(canvas);
                 drawDateTicker(canvas);
+
+                // Gelin ve damat animasyonu
+                drawBrideAndGroom(canvas);
+
+                // Düğün geri sayımı
+                drawWeddingCountdown(canvas);
+
                 drawSparkles(canvas);
 
             } catch (Exception | OutOfMemoryError ignored) {
@@ -274,14 +287,13 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             backgroundPaint.setShader(null);
         }
 
-        // FOTOĞRAF GEÇİŞİ: 10 SANİYE
+        // FOTOĞRAF GEÇİŞİ
 
         private void updatePhotoTransition() {
 
             if (photos.size() <= 1) return;
 
             long now = System.currentTimeMillis();
-
             long elapsed = now - photoCycleStart;
 
             if (elapsed >= PHOTO_INTERVAL) {
@@ -363,13 +375,13 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             imagePaint.setAlpha(255);
         }
 
-        // ÜST YÜZDE 35 SCRIM
+        // ÜST BÖLÜMÜN KARARTMASI
 
         private void drawScrim(Canvas canvas) {
 
             canvas.save();
 
-            float scrimHeight = screenHeight * 0.35f;
+            float scrimHeight = screenHeight * 0.43f;
 
             canvas.scale(1f, scrimHeight);
 
@@ -384,8 +396,6 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             canvas.restore();
         }
 
-        // TÜM YAZILAR AYNI ANDA ANİMASYON YAPAR
-
         private int getMaximumTextLength() {
 
             int max = 0;
@@ -397,18 +407,17 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             return max;
         }
 
+        // ANİMASYONLAR
+
         private void updateAnimations() {
 
             long now = System.currentTimeMillis();
 
-            // İMLEÇ
             if (now - cursorTimer >= 500) {
-
                 cursorVisible = !cursorVisible;
                 cursorTimer = now;
             }
 
-            // YAZMA VE SİLME
             if (animationPhase == WRITING) {
 
                 if (now - typeTimer >= CHARACTER_INTERVAL) {
@@ -428,7 +437,6 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             } else if (animationPhase == HOLDING) {
 
                 if (now - typeTimer >= HOLD_DURATION) {
-
                     animationPhase = DELETING;
                     typeTimer = now;
                 }
@@ -458,13 +466,11 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
                 }
             }
 
-            // KALP NABZI
             heartScale = 1f + 0.14f *
                     (float) Math.sin(now / 190.0);
-
         }
 
-        // ALTIN IŞILTILI YAZI
+        // ALTIN YAZI
 
         private void configureGoldText(float size) {
 
@@ -494,15 +500,13 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             );
         }
 
-        // ÇAKIŞMAYAN YAZI YERLEŞİMİ
+        // İSİMLER VE BAŞLIK
 
         private void drawTexts(Canvas canvas) {
 
             float centerX = screenWidth / 2f;
-
             float top = 18f * density;
 
-            // AŞKIMIZIN HİKAYESİ
             configureGoldText(13f);
 
             drawTypewriterLine(
@@ -512,34 +516,31 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
                     top + 8f * density
             );
 
-            // MELANIE
             configureGoldText(37f);
 
             drawTypewriterLine(
                     canvas,
                     lines[1],
                     centerX,
-                    top + 62f * density
+                    top + 58f * density
             );
 
-            // FERHAT
             configureGoldText(37f);
 
             drawTypewriterLine(
                     canvas,
                     lines[2],
                     centerX,
-                    top + 190f * density
+                    top + 172f * density
             );
 
-            // TANIŞTIĞIMIZ GÜN
             configureGoldText(12f);
 
             drawTypewriterLine(
                     canvas,
                     lines[3],
                     centerX,
-                    top + 258f * density
+                    top + 328f * density
             );
 
             textPaint.setShader(null);
@@ -574,17 +575,15 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             );
         }
 
-        // BÜYÜK KALP - İSİMLERİN ARASINDA
+        // KALP
 
         private void drawHeart(Canvas canvas) {
 
             float centerX = screenWidth / 2f;
-
-            // Melanie ve Ferhat arasındaki boşluk
-            float centerY = 151f * density;
+            float centerY = 137f * density;
 
             heartPaint.setTextSize(
-                    68f * density * heartScale
+                    55f * density * heartScale
             );
 
             heartPaint.setColor(
@@ -606,7 +605,7 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             );
         }
 
-        // M + 13.06.2023 + F HAREKETLİ TARİH
+        // HAREKETLİ TANIŞMA TARİHİ
 
         private void drawDateTicker(Canvas canvas) {
 
@@ -631,7 +630,6 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             tickerGroupWidth =
                     mWidth + gap + dateWidth + gap + fWidth;
 
-            // Her 250 ms'de bir karakter genişliği ilerler.
             tickerPaint.setTextSize(15f * density);
 
             tickerCharacterWidth =
@@ -642,7 +640,6 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             }
 
             long delta = now - lastTickerTime;
-
             delta = Math.max(0, Math.min(delta, 100));
 
             tickerX += tickerCharacterWidth *
@@ -650,16 +647,13 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
 
             lastTickerTime = now;
 
-            // Sağdan çıkınca soldan tekrar başlar.
             if (tickerX > screenWidth) {
                 tickerX = -tickerGroupWidth;
             }
 
-            float y = 239f * density;
-
+            float y = 207f * density;
             float x = tickerX;
 
-            // BÜYÜK ALTIN M
             tickerPaint.setTextSize(25f * density);
             tickerPaint.setColor(
                     Color.rgb(255, 204, 100)
@@ -676,7 +670,6 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
 
             x += mWidth + gap;
 
-            // TARİH
             tickerPaint.setTextSize(15f * density);
             tickerPaint.setColor(
                     Color.rgb(255, 239, 195)
@@ -693,25 +686,284 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
 
             x += dateWidth + gap;
 
-            // BÜYÜK ALTIN F
             tickerPaint.setTextSize(25f * density);
             tickerPaint.setColor(
                     Color.rgb(255, 204, 100)
             );
 
-            tickerPaint.setShadowLayer(
-                    10f * density,
-                    0,
-                    0,
-                    Color.rgb(255, 190, 70)
-            );
-
             canvas.drawText("F", x, y, tickerPaint);
 
-            tickerPaint.setShadowLayer(0, 0, 0, Color.TRANSPARENT);
+            tickerPaint.setShadowLayer(
+                    0, 0, 0, Color.TRANSPARENT
+            );
         }
 
-        // HAFİF ALTIN IŞILTILAR
+        // GELİN VE DAMAT: SAATTE BİR KAVUŞMA
+
+        private void drawBrideAndGroom(Canvas canvas) {
+
+            long now = System.currentTimeMillis();
+
+            // Saatlik döngü, cihaz yeniden başlasa da saatle uyumlu.
+            long elapsed = now % HOUR_DURATION;
+
+            long travelDuration = HOUR_DURATION - MEETING_DURATION;
+
+            float progress = Math.min(
+                    1f,
+                    (float) elapsed / travelDuration
+            );
+
+            float centerX = screenWidth / 2f;
+
+            float startOffset = Math.min(
+                    screenWidth * 0.38f,
+                    145f * density
+            );
+
+            float meetOffset = 23f * density;
+
+            // İki karakter birbirine yaklaşır.
+            float leftX = centerX - startOffset +
+                    (startOffset - meetOffset) * progress;
+
+            float rightX = centerX + startOffset -
+                    (startOffset - meetOffset) * progress;
+
+            float y = 246f * density;
+
+            couplePaint.setTextSize(27f * density);
+
+            couplePaint.setShadowLayer(
+                    8f * density,
+                    0,
+                    2f * density,
+                    Color.rgb(90, 55, 20)
+            );
+
+            // Gelin
+            canvas.drawText(
+                    "👰🏻",
+                    leftX,
+                    y,
+                    couplePaint
+            );
+
+            // Damat
+            canvas.drawText(
+                    "🤵🏻",
+                    rightX,
+                    y,
+                    couplePaint
+            );
+
+            // Kavuşma anı
+            if (elapsed >= travelDuration) {
+
+                heartPaint.setTextSize(25f * density);
+                heartPaint.setColor(
+                        Color.rgb(255, 210, 115)
+                );
+
+                heartPaint.setShadowLayer(
+                        15f * density,
+                        0,
+                        0,
+                        Color.rgb(255, 190, 70)
+                );
+
+                canvas.drawText(
+                        "♥",
+                        centerX,
+                        y - 12f * density,
+                        heartPaint
+                );
+            }
+
+            couplePaint.setShadowLayer(
+                    0, 0, 0, Color.TRANSPARENT
+            );
+        }
+
+        // BİR SONRAKİ KAVUŞMAYA GERİ SAYIM
+
+        private void drawMeetingCountdown(Canvas canvas) {
+
+            long now = System.currentTimeMillis();
+            long elapsed = now % HOUR_DURATION;
+
+            long travelDuration = HOUR_DURATION - MEETING_DURATION;
+
+            float centerX = screenWidth / 2f;
+
+            countdownPaint.setTextAlign(Paint.Align.CENTER);
+            countdownPaint.setColor(
+                    Color.rgb(255, 225, 165)
+            );
+
+            countdownPaint.setTextSize(10f * density);
+
+            countdownPaint.setShadowLayer(
+                    5f * density,
+                    0,
+                    1f * density,
+                    Color.rgb(90, 55, 20)
+            );
+
+            float labelY = 267f * density;
+
+            if (elapsed >= travelDuration) {
+
+                countdownPaint.setTextSize(13f * density);
+
+                canvas.drawText(
+                        "KAVUŞTULAR ♥",
+                        centerX,
+                        labelY,
+                        countdownPaint
+                );
+
+            } else {
+
+                long remaining = HOUR_DURATION - elapsed;
+
+                long hours = remaining / 3600000L;
+                long minutes = (remaining / 60000L) % 60;
+                long seconds = (remaining / 1000L) % 60;
+
+                String time = String.format(
+                        Locale.getDefault(),
+                        "%02d:%02d:%02d",
+                        hours,
+                        minutes,
+                        seconds
+                );
+
+                canvas.drawText(
+                        "BİR SONRAKİ KAVUŞMAYA",
+                        centerX,
+                        labelY - 12f * density,
+                        countdownPaint
+                );
+
+                countdownPaint.setTextSize(16f * density);
+                countdownPaint.setColor(
+                        Color.rgb(255, 215, 140)
+                );
+
+                canvas.drawText(
+                        time,
+                        centerX,
+                        labelY + 9f * density,
+                        countdownPaint
+                );
+            }
+
+            countdownPaint.setShadowLayer(
+                    0, 0, 0, Color.TRANSPARENT
+            );
+        }
+
+        // DÜĞÜN TARİHİNE GERİ SAYIM
+
+        private void drawWeddingCountdown(Canvas canvas) {
+
+            long now = System.currentTimeMillis();
+
+            Calendar wedding = Calendar.getInstance();
+
+            wedding.set(2027, Calendar.MAY, 15, 0, 0, 0);
+            wedding.set(Calendar.MILLISECOND, 0);
+
+            long difference =
+                    wedding.getTimeInMillis() - now;
+
+            float centerX = screenWidth / 2f;
+
+            countdownPaint.setTextAlign(Paint.Align.CENTER);
+
+            countdownPaint.setColor(
+                    Color.rgb(255, 225, 165)
+            );
+
+            countdownPaint.setShadowLayer(
+                    7f * density,
+                    0,
+                    1f * density,
+                    Color.rgb(100, 65, 20)
+            );
+
+            float titleY = 292f * density;
+
+            countdownPaint.setTextSize(11f * density);
+
+            canvas.drawText(
+                    "DÜĞÜNÜMÜZE KALAN SÜRE",
+                    centerX,
+                    titleY,
+                    countdownPaint
+            );
+
+            if (difference <= 0) {
+
+                countdownPaint.setTextSize(17f * density);
+
+                canvas.drawText(
+                        "BUGÜN BİZİM GÜNÜMÜZ! ♥",
+                        centerX,
+                        titleY + 25f * density,
+                        countdownPaint
+                );
+
+            } else {
+
+                long totalSeconds = difference / 1000L;
+
+                long days = totalSeconds / 86400L;
+                long hours = (totalSeconds / 3600L) % 24;
+                long minutes = (totalSeconds / 60L) % 60;
+                long seconds = totalSeconds % 60;
+
+                String countdown = String.format(
+                        Locale.getDefault(),
+                        "%d gün   %02d:%02d:%02d",
+                        days,
+                        hours,
+                        minutes,
+                        seconds
+                );
+
+                countdownPaint.setTextSize(17f * density);
+                countdownPaint.setColor(
+                        Color.rgb(255, 210, 125)
+                );
+
+                canvas.drawText(
+                        countdown,
+                        centerX,
+                        titleY + 25f * density,
+                        countdownPaint
+                );
+
+                countdownPaint.setTextSize(10f * density);
+                countdownPaint.setColor(
+                        Color.rgb(255, 239, 205)
+                );
+
+                canvas.drawText(
+                        "15 MAYIS 2027  •  SONSUZLUĞA EVET",
+                        centerX,
+                        titleY + 44f * density,
+                        countdownPaint
+                );
+            }
+
+            countdownPaint.setShadowLayer(
+                    0, 0, 0, Color.TRANSPARENT
+            );
+        }
+
+        // IŞILTILAR
 
         private void drawSparkles(Canvas canvas) {
 
@@ -777,7 +1029,7 @@ public class FerhatMelanieWallpaperService extends WallpaperService {
             sparklePaint.setAlpha(255);
         }
 
-        // ANDROID SERVİS YAŞAM DÖNGÜSÜ
+        // ANDROID YAŞAM DÖNGÜSÜ
 
         @Override
         public void onSurfaceChanged(
